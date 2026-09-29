@@ -15,17 +15,15 @@ files or ask. Do not assume.
 2. **No arbitrary code execution** -- setup.py is parsed via
    AST, never exec'd. The AST parser intentionally rejects
    unconventional patterns.
-3. **pip internals are fragile** -- the codebase uses
-   `pip._internal` and pip-tools internals extensively.
-   These APIs break between releases. Test against the
-   pinned pip (bundled submodule) and pip-tools versions
-   before changing anything that touches them.
+3. **Resolve through the uv CLI** -- build dependencies
+   are resolved by running `uv pip compile` as a
+   subprocess and parsing its output. Do not import
+   `pip._internal` or pip-tools: their internals break
+   between releases.
 
 ## Project Structure
 
 - `src/pybuild_deps/` source code (src layout)
-- `src/pybuild_deps/modules/pip` vendored pip git submodule,
-  never edit it and exclude it from code searches
 - `tests/` unit and e2e tests
 - `docs/` user-facing documentation
 - [pyproject.toml](pyproject.toml) project metadata, all
@@ -49,8 +47,7 @@ files or ask. Do not assume.
 ## Environment
 
 - uv and Nox must be available as CLI tools. See
-  [CONTRIBUTING.md](CONTRIBUTING.md) for setup, including
-  the pip submodule checkout
+  [CONTRIBUTING.md](CONTRIBUTING.md) for setup
 - Install project deps: `uv sync`
 - CI tests Python 3.10-3.13
 
