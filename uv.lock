@@ -918,7 +918,7 @@ requires-dist = [
     { name = "pip-tools", specifier = ">=7,<7.6.1" },
     { name = "requests", specifier = ">=2.32.3,<3" },
     { name = "tomli", marker = "python_full_version < '3.11'" },
-    { name = "uv", specifier = ">=0.8" },
+    { name = "uv", specifier = ">=0.11" },
     { name = "xdg", specifier = ">=6,<7" },
 ]
 
