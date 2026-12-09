@@ -12,13 +12,25 @@ from .parsers.setup_py import SetupPyParsingError
 from .source import get_package_source
 
 
-@persistent_cache("find-build-deps")
 def find_build_dependencies(
     package_name,
     version,
     raise_setuppy_parsing_exc=True,
 ) -> list[str]:
     """Find build dependencies for a given package."""
+    build_dependencies, setuppy_failed = _find_build_dependencies(package_name, version)
+    if setuppy_failed:
+        error_msg = f"Unable to parse setup.py for package {package_name}=={version}."
+        if raise_setuppy_parsing_exc:
+            raise SetupPyParsingError(error_msg)
+        log.error(error_msg)
+    return build_dependencies
+
+
+# One call site keeps the cache key stable. The setup.py failure is a flag,
+# not an exception, so one cached result serves both raise modes.
+@persistent_cache("find-build-deps")
+def _find_build_dependencies(package_name, version) -> tuple[list[str], bool]:
     file_parser_map = {
         "pyproject.toml": parse_pyproject_toml,
         "setup.cfg": parse_setup_cfg,
@@ -32,8 +44,9 @@ def find_build_dependencies(
             f"No source distribution found for {package_name}=={version}, "
             "skipping (build requirements may be incomplete)"
         )
-        return []
+        return [], False
     build_dependencies = []
+    setuppy_failed = False
     with tarfile.open(fileobj=source_path.open("rb")) as tarball:
         for file_name, parser in file_parser_map.items():
             root_dir = tarball.getnames()[0].split("/")[0]
@@ -58,15 +71,9 @@ def find_build_dependencies(
             try:
                 build_dependencies += parser(file_contents)
             except SetupPyParsingError:
-                error_msg = (
-                    f"Unable to parse setup.py for package {package_name}=={version}."
-                )
-                if not raise_setuppy_parsing_exc:
-                    log.error(error_msg)
+                setuppy_failed = True
                 log.debug("{:=^80}".format(" setup.py contents "))
                 log.debug(file_contents)
                 log.debug("=" * 80)
-                if raise_setuppy_parsing_exc:
-                    raise SetupPyParsingError(error_msg)  # noqa: B904
     log.debug(f"found build dependencies: {build_dependencies}")
-    return build_dependencies
+    return build_dependencies, setuppy_failed
