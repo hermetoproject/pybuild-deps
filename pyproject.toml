@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pybuild-deps"
-version = "0.6.1"
+version = "0.6.2"
 description = "A simple tool for detection of PEP-517 build dependencies."
 readme = "README.md"
 license = "GPL-3.0-only"
